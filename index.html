@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькуляторы водителя</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    background: url('https://i.imgur.com/blXG5yp.jpeg') center/cover no-repeat;
+    animation: breathe 12s ease-in-out infinite;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  @keyframes breathe {
+    0%, 100% { filter: brightness(0.9); }
+    50% { filter: brightness(1.1); }
+  }
+
+  .menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .menu button {
+    background: rgba(255,255,255,0.25);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 12px;
+    padding: 12px 28px;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  .menu button:hover {
+    background: rgba(255,255,255,0.4);
+    transform: scale(1.05);
+  }
+
+  .glass {
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,0.3);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    padding: 25px;
+    width: 90%;
+    max-width: 420px;
+    color: #fff;
+    text-align: center;
+    display: none;
+    animation: fadeIn 0.6s ease forwards;
+  }
+
+  input {
+    width: 90%;
+    padding: 10px;
+    margin: 6px 0;
+    border-radius: 10px;
+    border: none;
+    background: rgba(30,30,30,0.85); /* полностью непрозрачные поля */
+    color: #fff;
+    font-size: 16px;
+    text-align: center;
+    outline: none;
+    transition: 0.3s;
+    box-shadow: inset 0 0 5px rgba(255,255,255,0.1);
+  }
+
+  input:focus {
+    background: rgba(45,45,45,0.95);
+    box-shadow: 0 0 8px rgba(255,255,255,0.2);
+  }
+
+  input::placeholder { color: #ccc; }
+
+  h2 {
+    text-shadow: 0 0 12px rgba(0,0,0,0.4);
+    margin-bottom: 15px;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .tabs {
+    position: absolute;
+    top: 15px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .tab {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    padding: 10px 15px;
+    border-radius: 10px;
+    margin: 0 5px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  .tab:hover, .tab.active {
+    background: rgba(255,255,255,0.35);
+  }
+</style>
+</head>
+<body>
+
+  <div class="menu" id="menu">
+    <button onclick="openCalc('pay')">Выплата</button>
+    <button onclick="openCalc('stickers')">Наклейки</button>
+    <button onclick="openCalc('fuel')">Расход топлива</button>
+  </div>
+
+  <div class="tabs" id="tabs" style="display:none;">
+    <button class="tab active" onclick="showTab('pay')">Выплата</button>
+    <button class="tab" onclick="showTab('stickers')">Наклейки</button>
+    <button class="tab" onclick="showTab('fuel')">Расход топлива</button>
+  </div>
+
+  <div id="calcContainer" class="glass">
+    <!-- Выплата -->
+    <div id="pay" class="content active">
+      <h2>Выплата</h2>
+      <input type="number" id="boltNet" placeholder="Bolt сумма нетто">
+      <input type="number" id="boltCash" placeholder="Bolt наличные">
+      <input type="number" id="uberNet" placeholder="Uber сумма нетто">
+      <input type="number" id="uberCash" placeholder="Uber наличные">
+      <input type="number" id="percent" placeholder="% вычета">
+      <input type="number" id="fixed" placeholder="Фикс (150)">
+      <p id="resultPay">Итог: 0 zł</p>
+    </div>
+
+    <!-- Наклейки -->
+    <div id="stickers" class="content" style="display:none;">
+      <h2>Наклейки</h2>
+      <input type="number" id="rides" placeholder="Количество поездок">
+      <input type="number" id="percentStickers" placeholder="% вычета">
+      <p id="resultStickers">Итог: 0 zł</p>
+    </div>
+
+    <!-- Расход топлива -->
+    <div id="fuel" class="content" style="display:none;">
+      <h2>Расход топлива</h2>
+      <input type="number" id="distance" placeholder="Проехал (км)">
+      <input type="number" id="liters" placeholder="Заправил (л)">
+      <input type="number" id="price" placeholder="Цена за литр (необязательно)">
+      <p id="fuelResult">Расход: 0 л/100км</p>
+      <p id="fuelCost"></p>
+    </div>
+  </div>
+
+<script>
+function openCalc(tabId) {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('tabs').style.display = 'block';
+  document.getElementById('calcContainer').style.display = 'block';
+  showTab(tabId);
+}
+
+function showTab(id){
+  document.querySelectorAll('.content').forEach(c=>c.style.display='none');
+  document.getElementById(id).style.display='block';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// === Выплата ===
+['boltNet','boltCash','uberNet','uberCash','percent','fixed'].forEach(id=>
+document.getElementById(id).addEventListener('input',()=>{
+  const bNet=+boltNet.value||0, bCash=+boltCash.value||0;
+  const uNet=+uberNet.value||0, uCash=+uberCash.value||0;
+  const perc=+percent.value||0, fix=+fixed.value||0;
+  let total=bNet+uNet;
+  total-=total*perc/100;
+  total-=(bCash+uCash+fix);
+  resultPay.textContent=`Итог: ${total.toFixed(2)} zł`;
+}));
+
+// === Наклейки ===
+['rides','percentStickers'].forEach(id=>
+document.getElementById(id).addEventListener('input',()=>{
+  const r=+rides.value||0;
+  const perc=+percentStickers.value||0;
+  let total=0;
+  if(r>=1){
+    if(r<=299) total=r*1.7;
+    else if(r<=399) total=299*1.7+(r-299)*1.8;
+    else if(r<=499) total=299*1.7+100*1.8+(r-399)*2.0;
+    else if(r<=599) total=299*1.7+100*1.8+100*2.0+(r-499)*2.2;
+    else total=299*1.7+100*1.8+100*2.0+100*2.2+(r-599)*2.5;
+  }
+  total-=total*perc/100;
+  resultStickers.textContent=`Итог: ${total.toFixed(2)} zł`;
+}));
+
+// === Расход топлива ===
+['distance','liters','price'].forEach(id=>
+document.getElementById(id).addEventListener('input',()=>{
+  const d=+distance.value||0, l=+liters.value||0, p=+price.value||0;
+  if(d>0){
+    const avg=(l/d*100).toFixed(2);
+    fuelResult.textContent=`Расход: ${avg} л/100км`;
+    fuelCost.textContent=p>0?`1 км = ${(l*p/d).toFixed(2)} zł`:'';
+  }
+}));
+</script>
+</body>
+</html>
